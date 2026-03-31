@@ -1,0 +1,24 @@
+{
+  "name": "@video-feed/queue",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "lint": "tsc --noEmit",
+    "worker": "tsx src/worker.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.6.0",
+    "@video-feed/db": "workspace:*",
+    "@video-feed/media": "workspace:*",
+    "@video-feed/search": "workspace:*",
+    "@video-feed/shared": "workspace:*",
+    "@video-feed/storage": "workspace:*",
+    "bullmq": "^5.49.0",
+    "ioredis": "^5.6.1"
+  }
+}

@@ -1,0 +1,22 @@
+FROM node:20-alpine AS base
+WORKDIR /app
+RUN corepack enable
+
+COPY package.json pnpm-workspace.yaml tsconfig.base.json ./
+COPY apps/web/package.json apps/web/package.json
+COPY packages/shared/package.json packages/shared/package.json
+COPY packages/db/package.json packages/db/package.json
+COPY packages/storage/package.json packages/storage/package.json
+COPY packages/search/package.json packages/search/package.json
+COPY packages/queue/package.json packages/queue/package.json
+COPY packages/media/package.json packages/media/package.json
+
+RUN pnpm install --no-frozen-lockfile
+
+COPY . .
+
+RUN pnpm db:generate
+RUN pnpm --filter @video-feed/web build
+
+EXPOSE 3000
+CMD ["pnpm", "--filter", "@video-feed/web", "start"]

@@ -1,0 +1,14 @@
+node_modules
+.next
+.turbo
+dist
+coverage
+playwright-report
+test-results
+pnpm-lock.yaml
+.env
+.env.local
+.DS_Store
+tmp
+apps/web/.next
+packages/db/generated

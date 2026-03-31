@@ -1,0 +1,138 @@
+@import "../styles/theme.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 42 50% 96%;
+    --foreground: 191 32% 12%;
+    --muted: 34 41% 90%;
+    --muted-foreground: 193 12% 39%;
+    --border: 36 28% 84%;
+    --primary: 185 66% 28%;
+    --primary-foreground: 210 40% 98%;
+    --card: 0 0% 100%;
+    --card-foreground: 191 32% 12%;
+    --accent: 34 72% 91%;
+    --accent-foreground: 191 32% 12%;
+    --danger: 0 72% 52%;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    color: hsl(var(--foreground));
+    background:
+      radial-gradient(circle at 18% 14%, rgba(255, 193, 94, 0.34), transparent 24%),
+      radial-gradient(circle at 82% 12%, rgba(79, 169, 183, 0.2), transparent 26%),
+      radial-gradient(circle at 50% 100%, rgba(20, 77, 86, 0.12), transparent 30%),
+      linear-gradient(180deg, #fcf5ea 0%, #f7efe2 46%, #f1e4d4 100%);
+    background-attachment: fixed;
+    font-feature-settings: "ss01" 1, "cv02" 1, "rlig" 1;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.32;
+    background-image:
+      linear-gradient(rgba(24, 52, 58, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(24, 52, 58, 0.05) 1px, transparent 1px);
+    background-size: 76px 76px;
+    mask-image: radial-gradient(circle at center, black, transparent 82%);
+  }
+
+  ::selection {
+    background: rgba(19, 114, 126, 0.22);
+  }
+
+  a,
+  button,
+  input,
+  select {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@layer components {
+  .public-shell {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .glass-panel {
+    @apply rounded-[30px] border border-white/70 bg-white/68 backdrop-blur-xl shadow-card;
+  }
+
+  .editorial-kicker {
+    @apply inline-flex items-center gap-2 rounded-full border border-white/75 bg-white/70 px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-slate-600;
+  }
+
+  .editorial-title {
+    @apply font-display text-slate-950;
+    text-wrap: balance;
+  }
+
+  .surface-outline {
+    position: relative;
+  }
+
+  .surface-outline::after {
+    content: "";
+    position: absolute;
+    inset: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    border-radius: 26px;
+    pointer-events: none;
+    mix-blend-mode: screen;
+  }
+
+  .soft-rise {
+    animation: rise-in 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .gradient-stroke {
+    position: relative;
+  }
+
+  .gradient-stroke::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(255, 198, 107, 0.6), rgba(52, 125, 134, 0.42));
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .quiet-label {
+    @apply text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-500;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

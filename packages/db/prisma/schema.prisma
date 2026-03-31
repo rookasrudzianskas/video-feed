@@ -1,0 +1,258 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum VideoStatus {
+  QUEUED
+  PROCESSING
+  READY
+  FAILED
+  REJECTED
+}
+
+enum SourceType {
+  UPLOAD
+  MANUAL
+  PROVIDER
+  CREATOR_SUBMISSION
+}
+
+enum LicenseType {
+  OWNED
+  LICENSED
+  USER_SUBMITTED
+  PARTNER_PROVIDED
+  UNKNOWN
+}
+
+enum VideoVisibility {
+  PRIVATE
+  UNLISTED
+  PUBLIC
+}
+
+enum AspectRatioBucket {
+  PORTRAIT
+  LANDSCAPE
+  SQUARE
+  OTHER
+}
+
+enum IngestionJobStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+model User {
+  id                    String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email                 String         @unique
+  name                  String?
+  role                  Role           @default(VIEWER)
+  ownedVideos           Video[]        @relation("VideoOwner")
+  uploadedVideos        Video[]        @relation("VideoUploader")
+  requestedIngestionJobs IngestionJob[] @relation("IngestionRequestedBy")
+  createdAt             DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("users")
+}
+
+model Video {
+  id                     String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug                   String             @unique
+  title                  String
+  description            String?
+  sourceType             SourceType         @map("source_type")
+  sourceName             String?            @map("source_name")
+  sourceReference        String?            @map("source_reference")
+  attributionUrl         String?            @map("attribution_url")
+  externalId             String?            @map("external_id")
+  licenseType            LicenseType        @map("license_type")
+  ownerId                String?            @map("owner_id") @db.Uuid
+  uploadedById           String?            @map("uploaded_by_id") @db.Uuid
+  durationMs             Int?               @map("duration_ms")
+  width                  Int?
+  height                 Int?
+  fps                    Float?
+  aspectRatio            Float?             @map("aspect_ratio")
+  aspectRatioBucket      AspectRatioBucket? @map("aspect_ratio_bucket")
+  fileSizeBytes          BigInt?            @map("file_size_bytes")
+  mimeType               String?            @map("mime_type")
+  checksumSha256         String?            @map("checksum_sha256")
+  perceptualHash         String?            @map("perceptual_hash")
+  storageKeyOriginal     String?            @map("storage_key_original")
+  storageKeyMaster       String?            @map("storage_key_master")
+  storageKeyThumbnail    String?            @map("storage_key_thumbnail")
+  storageKeyPoster       String?            @map("storage_key_poster")
+  storageKeyPreview      String?            @map("storage_key_preview")
+  cdnUrlMaster           String?            @map("cdn_url_master")
+  cdnUrlThumbnail        String?            @map("cdn_url_thumbnail")
+  cdnUrlPoster           String?            @map("cdn_url_poster")
+  cdnUrlPreview          String?            @map("cdn_url_preview")
+  previewStartMs         Int?               @map("preview_start_ms")
+  audioPresent           Boolean            @default(false) @map("audio_present")
+  published              Boolean            @default(false)
+  publishedAt            DateTime?          @map("published_at") @db.Timestamptz(6)
+  visibility             VideoVisibility    @default(PRIVATE)
+  status                 VideoStatus        @default(QUEUED)
+  moderationNotes        String?            @map("moderation_notes")
+  processingError        String?            @map("processing_error")
+  processingAttemptCount Int                @default(0) @map("processing_attempt_count")
+  trendingScore          Float              @default(0) @map("trending_score")
+  qualityScore           Float?             @map("quality_score")
+  deletedAt              DateTime?          @map("deleted_at") @db.Timestamptz(6)
+  createdAt              DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  owner                  User?              @relation("VideoOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  uploadedBy             User?              @relation("VideoUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  tags                   VideoTag[]
+  metrics                VideoMetrics?
+  collections            CollectionVideo[]
+  coverForCollections    Collection[]       @relation("CollectionCoverVideo")
+  ingestionJobs          IngestionJob[]     @relation("IngestionRelatedVideo")
+  processingLogs         ProcessingLog[]
+  relatedSource          RelatedVideosCache[] @relation("RelatedVideoSource")
+  relatedTarget          RelatedVideosCache[] @relation("RelatedVideoTarget")
+
+  @@index([status])
+  @@index([published, status, publishedAt(sort: Desc), id(sort: Desc)])
+  @@index([sourceType])
+  @@index([createdAt(sort: Desc)])
+  @@index([deletedAt])
+  @@index([checksumSha256])
+  @@index([trendingScore(sort: Desc), publishedAt(sort: Desc), id(sort: Desc)])
+  @@map("videos")
+}
+
+model VideoTag {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  videoId       String   @map("video_id") @db.Uuid
+  tag           String
+  normalizedTag String   @map("normalized_tag")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  video         Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, normalizedTag])
+  @@index([normalizedTag])
+  @@map("video_tags")
+}
+
+model VideoMetrics {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  videoId        String   @unique @map("video_id") @db.Uuid
+  views          BigInt   @default(0)
+  saves          BigInt   @default(0)
+  recreateClicks BigInt   @default(0) @map("recreate_clicks")
+  detailOpens    BigInt   @default(0) @map("detail_opens")
+  shares         BigInt   @default(0)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  video          Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@map("video_metrics")
+}
+
+model Collection {
+  id           String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String
+  slug         String            @unique
+  description  String?
+  coverVideoId String?           @map("cover_video_id") @db.Uuid
+  published    Boolean           @default(false)
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  coverVideo   Video?            @relation("CollectionCoverVideo", fields: [coverVideoId], references: [id], onDelete: SetNull)
+  videos       CollectionVideo[]
+
+  @@map("collections")
+}
+
+model CollectionVideo {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  collectionId String     @map("collection_id") @db.Uuid
+  videoId      String     @map("video_id") @db.Uuid
+  position     Int        @default(0)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  video        Video      @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([collectionId, videoId])
+  @@index([collectionId, position])
+  @@map("collection_videos")
+}
+
+model IngestionJob {
+  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sourceType        SourceType         @map("source_type")
+  sourceName        String?            @map("source_name")
+  sourcePayloadJson Json               @map("source_payload_json")
+  sourceReference   String?            @map("source_reference")
+  requestedById     String?            @map("requested_by_id") @db.Uuid
+  relatedVideoId    String?            @map("related_video_id") @db.Uuid
+  status            IngestionJobStatus @default(PENDING)
+  attemptCount      Int                @default(0) @map("attempt_count")
+  errorMessage      String?            @map("error_message")
+  startedAt         DateTime?          @map("started_at") @db.Timestamptz(6)
+  finishedAt        DateTime?          @map("finished_at") @db.Timestamptz(6)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  requestedBy       User?              @relation("IngestionRequestedBy", fields: [requestedById], references: [id], onDelete: SetNull)
+  relatedVideo      Video?             @relation("IngestionRelatedVideo", fields: [relatedVideoId], references: [id], onDelete: SetNull)
+
+  @@map("ingestion_jobs")
+}
+
+model ProcessingLog {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  videoId      String   @map("video_id") @db.Uuid
+  jobName      String   @map("job_name")
+  level        String
+  message      String
+  metadataJson Json?    @map("metadata_json")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  video        Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@map("processing_logs")
+}
+
+model ProviderSyncRun {
+  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  providerName   String             @map("provider_name")
+  startedAt      DateTime           @map("started_at") @db.Timestamptz(6)
+  finishedAt     DateTime?          @map("finished_at") @db.Timestamptz(6)
+  status         IngestionJobStatus @default(PENDING)
+  recordsSeen    Int                @default(0) @map("records_seen")
+  recordsCreated Int                @default(0) @map("records_created")
+  recordsUpdated Int                @default(0) @map("records_updated")
+  errorMessage   String?            @map("error_message")
+
+  @@map("provider_sync_runs")
+}
+
+model RelatedVideosCache {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  videoId        String   @map("video_id") @db.Uuid
+  relatedVideoId String   @map("related_video_id") @db.Uuid
+  score          Float
+  source         String
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  video          Video    @relation("RelatedVideoSource", fields: [videoId], references: [id], onDelete: Cascade)
+  relatedVideo   Video    @relation("RelatedVideoTarget", fields: [relatedVideoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, relatedVideoId])
+  @@map("related_videos_cache")
+}
